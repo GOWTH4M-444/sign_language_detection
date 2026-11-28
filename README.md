@@ -28,7 +28,7 @@
 
 ---
 
-## 🎬 Visual Walkthroughs & Artifacts
+## 🎬 Visual Walkthroughs & Real Video Artifacts
 
 <table>
   <tr>
@@ -45,7 +45,15 @@
   </tr>
 </table>
 
-> 💡 **Real Video Demo Slot (`results/live_demo.gif`):** Once you run inference or record from the **Live Recognition** tab (or generate an overlay GIF from real sign videos with `viz.render_overlay_gif()`), save it to `results/live_demo.gif` and embed it here (`![Live demo](results/live_demo.gif)`).
+<div align="center">
+  <br/>
+  <strong>3. Real WLASL Sign Videos — MediaPipe Holistic Landmark Extraction</strong><br/><br/>
+  <img src="assets/real_signs_showcase.gif" alt="Real WLASL Sign Videos with MediaPipe Holistic Landmarks" width="95%"/><br/>
+  <sub>Real WLASL sample clips (<code>ACCIDENT #00631</code>, <code>ALL #01991</code>, <code>ANIMAL #02589</code>) extracted with <code>pose=100%</code> and <code>hands=100%</code>.<br/>
+  Cyan = upper-body pose · Violet = left hand · Pink = right hand.</sub>
+  <br/><br/>
+  <img src="results/live_demo.gif" alt="Single Clip Landmark Overlay Demo" width="460"/>
+</div>
 
 ---
 
@@ -290,7 +298,10 @@ wlasl100-sign-recognition/
 ├── assets/
 │   ├── hero_pipeline.gif          # Animated architecture walkthrough
 │   ├── normalization_and_mirror.gif
-│   └── live_workflow_demo.gif
+│   ├── live_workflow_demo.gif
+│   └── real_signs_showcase.gif    # Real WLASL sign videos with MediaPipe overlays
+├── results/
+│   └── live_demo.gif              # Real clip landmark-overlay sample demo
 ├── src/
 │   ├── config.py                  # Paths, landmark slices, 225-d & 530-d dims, MediaPipe params
 │   ├── download.py                # WLASL metadata + multi-threaded video / Kaggle mirror loader

@@ -749,50 +749,59 @@ with tab_live:
     if not CKPT.exists():
         need("python src/train.py", "trained model")
     else:
-        from live_processor import SignProcessor
-        from streamlit_webrtc import RTCConfiguration, webrtc_streamer
-
-        model, class_names = get_model(str(CKPT), CKPT.stat().st_mtime)
-        settings = dict(conf_threshold=conf_threshold, stability=stability, predict_every=predict_every,
-                        window=window, min_hand_fraction=min_hand_fraction, mirror_view=mirror_view,
-                        show_landmarks=show_landmarks, smooth_window=smooth_window)
-        left, right = st.columns([3, 2])
-        with left:
-            ctx = webrtc_streamer(
-                key="wlasl-live",
-                video_processor_factory=lambda: SignProcessor(model, class_names, settings),
-                rtc_configuration=RTCConfiguration({"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]}),
-                media_stream_constraints={"video": {"width": {"ideal": 640}, "height": {"ideal": 480},
-                                                    "frameRate": {"ideal": 30}}, "audio": False},
-                async_processing=True,
+        try:
+            from live_processor import SignProcessor
+            from streamlit_webrtc import RTCConfiguration, webrtc_streamer
+        except (ImportError, OSError) as exc:
+            st.warning(
+                f"Live WebRTC webcam streaming is unavailable in this environment ({exc}). "
+                "Use **Results & Analytics**, **Analyse a Clip**, or `python src/infer.py --webcam`."
             )
-        if ctx.video_processor:
-            ctx.video_processor.update_settings(**settings)
-        with right:
-            c1, c2 = st.columns([1, 2])
-            if c1.button("🧹 Clear History", key="clear_hist_btn") and ctx.video_processor:
-                ctx.video_processor.clear_history()
-            sentence_box = c2.empty()
-            panel = st.empty()
-            tts_slot = st.empty()
-        confs = []
-        panel.markdown(live_panel({"status": "warming_up", "top5": [], "history": [], "buffer": f"0/{window}",
-                                   "hand_fraction": 0.0, "fps": 0}, confs), unsafe_allow_html=True)
-        last_spoken = st.session_state.get("last_spoken_count", 0)
-        while ctx.state.playing:
-            if ctx.video_processor is not None:
-                snap = ctx.video_processor.get_snapshot()
-                confs = (confs + [snap["top5"][0][1] if snap["top5"] else 0.0])[-60:]
-                panel.markdown(live_panel(snap, confs), unsafe_allow_html=True)
-                hist = snap.get("history", [])
-                sentence_box.caption("Sentence: " + (" ".join(hist) if hist else "—"))
-                if tts_enabled and hist and len(hist) != last_spoken:
-                    last_spoken = len(hist)
-                    st.session_state["last_spoken_count"] = last_spoken
-                    spoken_js = json.dumps(hist[-1])
-                    with tts_slot:
-                        components.html(
-                            f"<script>window.speechSynthesis && window.speechSynthesis.speak(new SpeechSynthesisUtterance({spoken_js}));</script>",
-                            height=0,
-                        )
-            time.sleep(0.25)
+            RTCConfiguration = None
+            webrtc_streamer = None
+
+        if webrtc_streamer is not None:
+            model, class_names = get_model(str(CKPT), CKPT.stat().st_mtime)
+            settings = dict(conf_threshold=conf_threshold, stability=stability, predict_every=predict_every,
+                            window=window, min_hand_fraction=min_hand_fraction, mirror_view=mirror_view,
+                            show_landmarks=show_landmarks, smooth_window=smooth_window)
+            left, right = st.columns([3, 2])
+            with left:
+                ctx = webrtc_streamer(
+                    key="wlasl-live",
+                    video_processor_factory=lambda: SignProcessor(model, class_names, settings),
+                    rtc_configuration=RTCConfiguration({"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]}),
+                    media_stream_constraints={"video": {"width": {"ideal": 640}, "height": {"ideal": 480},
+                                                        "frameRate": {"ideal": 30}}, "audio": False},
+                    async_processing=True,
+                )
+            if ctx.video_processor:
+                ctx.video_processor.update_settings(**settings)
+            with right:
+                c1, c2 = st.columns([1, 2])
+                if c1.button("🧹 Clear History", key="clear_hist_btn") and ctx.video_processor:
+                    ctx.video_processor.clear_history()
+                sentence_box = c2.empty()
+                panel = st.empty()
+                tts_slot = st.empty()
+            confs = []
+            panel.markdown(live_panel({"status": "warming_up", "top5": [], "history": [], "buffer": f"0/{window}",
+                                       "hand_fraction": 0.0, "fps": 0}, confs), unsafe_allow_html=True)
+            last_spoken = st.session_state.get("last_spoken_count", 0)
+            while ctx.state.playing:
+                if ctx.video_processor is not None:
+                    snap = ctx.video_processor.get_snapshot()
+                    confs = (confs + [snap["top5"][0][1] if snap["top5"] else 0.0])[-60:]
+                    panel.markdown(live_panel(snap, confs), unsafe_allow_html=True)
+                    hist = snap.get("history", [])
+                    sentence_box.caption("Sentence: " + (" ".join(hist) if hist else "—"))
+                    if tts_enabled and hist and len(hist) != last_spoken:
+                        last_spoken = len(hist)
+                        st.session_state["last_spoken_count"] = last_spoken
+                        spoken_js = json.dumps(hist[-1])
+                        with tts_slot:
+                            components.html(
+                                f"<script>window.speechSynthesis && window.speechSynthesis.speak(new SpeechSynthesisUtterance({spoken_js}));</script>",
+                                height=0,
+                            )
+                time.sleep(0.25)
