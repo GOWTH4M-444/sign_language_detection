@@ -1,0 +1,17 @@
+# Large / regenerable artifacts
+data/*
+!data/.gitkeep
+checkpoints/*
+!checkpoints/.gitkeep
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+# results/ stays tracked (metrics, plots) so the README can reference them
+
+# synthetic smoke-test outputs
+data_synthetic/
+results_synthetic/
+checkpoints_synthetic/
